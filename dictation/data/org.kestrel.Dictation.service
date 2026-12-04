@@ -1,0 +1,4 @@
+[D-BUS Service]
+Name=org.kestrel.Dictation
+Exec=@BINDIR@/kestrel-dictation daemon
+SystemdService=kestrel-dictation.service

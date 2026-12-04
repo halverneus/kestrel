@@ -1,0 +1,25 @@
+{
+    "KPlugin": {
+        "Id": "org.kestrel.dictation",
+        "Name": "Dictation",
+        "Description": "Type with your voice. Meta+D starts and stops.",
+        "Icon": "audio-input-microphone",
+        "Category": "System Information",
+        "Authors": [
+            {
+                "Name": "Kestrel OS"
+            }
+        ],
+        "License": "Apache-2.0",
+        "Version": "1.0",
+        "FormFactors": [
+            "desktop"
+        ],
+        "EnabledByDefault": true
+    },
+    "KPackageStructure": "Plasma/Applet",
+    "X-Plasma-API-Minimum-Version": "6.0",
+    "X-Plasma-NotificationArea": "true",
+    "X-Plasma-NotificationAreaCategory": "Hardware",
+    "X-Plasma-DBusActivationService": "org.kestrel.Dictation"
+}
