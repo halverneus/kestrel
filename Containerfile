@@ -2,6 +2,17 @@
 FROM scratch AS ctx
 COPY build_files /
 
+# Dictation service: compiled in its own stage so the toolchain stays out of the
+# image. Fedora release must match the base image (Aurora stable = Fedora 45).
+FROM quay.io/fedora/fedora:45 AS dictation-build
+RUN dnf5 -y install cargo rust gcc gcc-c++ clang clang-devel cmake make \
+        pkgconf-pkg-config alsa-lib-devel libxkbcommon-devel \
+        vulkan-loader-devel vulkan-headers glslang glslc \
+    && dnf5 clean all
+COPY dictation /src
+RUN --mount=type=cache,dst=/root/.cargo/registry \
+    cd /src && cargo build --release --locked --features vulkan
+
 # Base Image
 FROM ghcr.io/ublue-os/aurora-dx-nvidia-open:stable
 
@@ -39,6 +50,11 @@ COPY resources/yarg/udev/69-hid.rules /usr/lib/udev/rules.d/69-hid.rules
 
 # Voice Dictation udev Fix
 COPY resources/voice/udev/80-dotool.rules /usr/lib/udev/rules.d/80-dotool.rules
+
+# Dictation: Meta+D, tray applet, typing through KWin (see dictation/README.md)
+RUN --mount=type=bind,from=dictation-build,source=/src/target/release,target=/tmp/dictation-bin \
+    --mount=type=bind,source=dictation,target=/tmp/dictation \
+    /tmp/dictation/install.sh system / /tmp/dictation-bin/kestrel-dictation
 
 # System76 Keyboard Backlight Support
 COPY resources/system76-keyboard/udev/99-kbd-backlight.rules /usr/lib/udev/rules.d/99-kbd-backlight.rules

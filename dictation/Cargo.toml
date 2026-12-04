@@ -1,0 +1,43 @@
+[package]
+name = "kestrel-dictation"
+version = "0.1.0"
+edition = "2021"
+description = "Dictation service for Kestrel OS (KDE Plasma): Whisper speech-to-text typed into the focused window"
+license = "Apache-2.0"
+
+[[bin]]
+name = "kestrel-dictation"
+path = "src/main.rs"
+
+[dependencies]
+whisper-rs = { version = "0.16", default-features = false }
+# Same build as whisper-rs uses; only for ggml's device list (picking the GPU).
+whisper-rs-sys = { version = "0.15", default-features = false }
+cpal = "0.17"
+serde = { version = "1", features = ["derive"] }
+toml = "0.8"
+anyhow = "1"
+log = "0.4"
+env_logger = "0.11"
+dirs = "5"
+reqwest = { version = "0.12", features = ["blocking", "rustls-tls"], default-features = false }
+# D-Bus: our service, plus calls to Plasma's OSD, notifications and kglobalaccel.
+zbus = "5"
+# Typing goes through KWin's own fake-input protocol (protocols/fake-input.xml).
+wayland-client = "0.31"
+wayland-backend = "0.3"
+wayland-scanner = "0.31"
+# The user's keyboard layout, to find which key (and Shift level) makes each character.
+xkbcommon = "0.8"
+# Fallback for characters the layout can't type: é -> e, “ -> ", — -> --.
+deunicode = "1"
+
+[features]
+default = []
+vulkan = ["whisper-rs/vulkan"]
+cuda = ["whisper-rs/cuda"]
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1

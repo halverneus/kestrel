@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Name=Dictation
+GenericName=Speech to Text
+Comment=Start or stop typing with your voice
+Icon=audio-input-microphone
+Exec=@BINDIR@/kestrel-dictation toggle
+Terminal=false
+Categories=Utility;Accessibility;
+Keywords=dictation;speech;voice;whisper;microphone;transcribe;
+StartupNotify=false
+# Meta+D toggles dictation (registered with kglobalaccel through
+# /usr/share/kglobalaccel/org.kestrel.Dictation.desktop).
+X-KDE-Shortcuts=Meta+D
+# KWin hands its fake-input protocol only to programs whose desktop file asks
+# for it here and whose Exec names the running binary. This is how dictation
+# types into other windows without uinput or ydotool.
+X-KDE-Wayland-Interfaces=org_kde_kwin_fake_input
