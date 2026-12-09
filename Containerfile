@@ -13,6 +13,20 @@ COPY dictation /src
 RUN --mount=type=cache,dst=/root/.cargo/registry \
     cd /src && cargo build --release --locked --features vulkan
 
+# System76 firmware updater (system76-firmware-cli), built from System76's own source at a
+# pinned release. Fedora doesn't package it. The daemon from the same repo only serves System76's
+# GUI Firmware Manager, which Kestrel doesn't ship, so it is left out.
+FROM quay.io/fedora/fedora:45 AS system76-firmware-build
+ARG S76FW_TAG=1.0.79
+ARG S76FW_COMMIT=1e276b67f8adf1c8e960e801ba7059f7ff251c24
+RUN dnf5 -y install cargo rust gcc git-core pkgconf-pkg-config \
+        dbus-devel openssl-devel xz-devel \
+    && dnf5 clean all
+RUN git clone --depth 1 --branch "${S76FW_TAG}" https://github.com/pop-os/system76-firmware /src \
+    && test "$(git -C /src rev-parse HEAD)" = "${S76FW_COMMIT}"
+RUN --mount=type=cache,dst=/root/.cargo/registry \
+    cd /src && cargo build --release --locked --bin system76-firmware-cli
+
 # Base Image
 FROM ghcr.io/ublue-os/aurora-dx-nvidia-open:stable
 
@@ -60,6 +74,15 @@ RUN --mount=type=bind,from=dictation-build,source=/src/target/release,target=/tm
 COPY resources/system76-keyboard/udev/99-kbd-backlight.rules /usr/lib/udev/rules.d/99-kbd-backlight.rules
 COPY resources/system76-keyboard/cli/set-keyboard-light /usr/bin/set-keyboard-light
 COPY resources/system76-keyboard/widget/org.kde.kbdbacklight /usr/share/plasma/plasmoids/org.kde.kbdbacklight
+
+# System76 firmware updates: `sudo system76-firmware-cli schedule`, then reboot on AC power
+COPY --from=system76-firmware-build /src/target/release/system76-firmware-cli /usr/bin/system76-firmware-cli
+
+# Faster boot: load the NVIDIA driver after the initramfs instead of in it (see the conf file)
+COPY resources/dracut/99-zz-kestrel-nvidia-late.conf /usr/lib/dracut/dracut.conf.d/99-zz-kestrel-nvidia-late.conf
+RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
+    --mount=type=tmpfs,dst=/tmp \
+    /ctx/initramfs.sh
 
 
 ### LINTING
