@@ -29,8 +29,17 @@ if lsinitrd "${INITRAMFS}" | grep -E '/nvidia[-_a-z]*\.ko'; then
     echo "ERROR: NVIDIA kernel modules are still in the initramfs" >&2
     exit 1
 fi
-if lsinitrd -f etc/cmdline.d/20-force_driver.conf "${INITRAMFS}" | grep -q nvidia; then
+
+# Capture first: `lsinitrd | grep -q` under pipefail can lose the match (grep exits early, lsinitrd
+# gets SIGPIPE, the pipeline fails) and let these checks pass when they shouldn't.
+FORCE_DRIVERS=$(lsinitrd -f etc/cmdline.d/20-force_driver.conf "${INITRAMFS}")
+echo "initramfs force_drivers: ${FORCE_DRIVERS}"
+if grep -q nvidia <<<"${FORCE_DRIVERS}"; then
     echo "ERROR: the initramfs still force-loads nvidia" >&2
+    exit 1
+fi
+if grep -q amdgpu <<<"${FORCE_DRIVERS}"; then
+    echo "ERROR: the initramfs still force-loads amdgpu" >&2
     exit 1
 fi
 
