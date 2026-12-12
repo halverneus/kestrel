@@ -32,8 +32,15 @@ fi
 
 # Capture first: `lsinitrd | grep -q` under pipefail can lose the match (grep exits early, lsinitrd
 # gets SIGPIPE, the pipeline fails) and let these checks pass when they shouldn't.
-FORCE_DRIVERS=$(lsinitrd -f etc/cmdline.d/20-force_driver.conf "${INITRAMFS}")
+# dracut writes etc/cmdline.d/20-force_drivers.conf (plural). These checks used to read
+# 20-force_driver.conf, which never exists, so they always passed. Read both, and require i915,
+# so a wrong path fails the build instead of passing it.
+FORCE_DRIVERS=$(lsinitrd -f etc/cmdline.d/20-force_drivers.conf "${INITRAMFS}"; lsinitrd -f etc/cmdline.d/20-force_driver.conf "${INITRAMFS}")
 echo "initramfs force_drivers: ${FORCE_DRIVERS}"
+if ! grep -q 'rd.driver.pre=i915' <<<"${FORCE_DRIVERS}"; then
+    echo "ERROR: could not read the initramfs force_drivers list (expected rd.driver.pre=i915)" >&2
+    exit 1
+fi
 if grep -q nvidia <<<"${FORCE_DRIVERS}"; then
     echo "ERROR: the initramfs still force-loads nvidia" >&2
     exit 1
