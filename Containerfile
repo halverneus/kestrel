@@ -84,6 +84,14 @@ RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     --mount=type=tmpfs,dst=/tmp \
     /ctx/initramfs.sh
 
+# Faster boot: mask iscsi.service. Disabling it is not enough. NetworkManager's dispatcher script
+# /usr/lib/NetworkManager/dispatcher.d/04-iscsi runs `systemctl --no-block reload iscsi.service`
+# whenever an interface comes up. That reload job is ordered After=network-online.target, and
+# remote-fs.target is ordered after iscsi.service, so the login screen waited ~5.6 s for
+# NetworkManager-wait-online to reload a unit that wasn't running. A masked unit refuses the
+# reload at once. We have no iSCSI storage; `systemctl unmask iscsi.service` undoes this.
+RUN systemctl mask iscsi.service
+
 
 ### LINTING
 ## Verify final image and contents are correct.
