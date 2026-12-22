@@ -1,6 +1,7 @@
 # Allow build scripts to be referenced without being copied into the final image
 FROM scratch AS ctx
 COPY build_files /
+COPY cosign.pub /cosign.pub
 
 # Dictation service: compiled in its own stage so the toolchain stays out of the
 # image. Fedora release must match the base image (Aurora stable = Fedora 45).
@@ -92,6 +93,11 @@ RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
 # reload at once. We have no iSCSI storage; `systemctl unmask iscsi.service` undoes this.
 RUN systemctl mask iscsi.service
 
+
+# Verified updates: trust only images signed with our key (see the script and README.md)
+RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
+    --mount=type=tmpfs,dst=/tmp \
+    /ctx/signing.sh
 
 ### LINTING
 ## Verify final image and contents are correct.

@@ -9,3 +9,7 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    # One PR for all action updates instead of one each
+    groups:
+      actions:
+        patterns: ["*"]
