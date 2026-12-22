@@ -8,6 +8,29 @@ sudo bootc switch ghcr.io/halverneus/kestrel:latest
 
 This image was created using the [Universal Blue Image Template](https://github.com/ublue-os/image-template).
 
+## Verified Updates
+
+Every image is signed when it's built. The image contains the public key (`cosign.pub`) and a policy that only accepts Kestrel images signed with it. A machine starts checking signatures as soon as it boots an image that contains the policy, and it refuses updates that fail the check. It keeps running its current image in that case.
+
+To check that the policy is active (this should print an entry, not `null`):
+
+```bash
+jq '.transports.docker["ghcr.io/halverneus/kestrel"]' /usr/share/containers/policy.json
+```
+
+After that, switch each machine to a signed image reference once. `rpm-ostree status` then shows `ostree-image-signed:` instead of `ostree-unverified-registry:`, and updates are also refused if the default policy ever stops requiring signatures:
+
+```bash
+sudo bootc switch --enforce-container-sigpolicy ghcr.io/halverneus/kestrel:latest
+```
+
+Keep a backup of the private key (the `SIGNING_SECRET` repository secret). GitHub can't show it again, and without it, no new update will be accepted. To recover a machine from that, override the policy, update to an image with a new key, then delete the override:
+
+```bash
+jq 'del(.transports.docker["ghcr.io/halverneus/kestrel"])' /usr/share/containers/policy.json | sudo tee /etc/containers/policy.json
+sudo bootc switch ghcr.io/halverneus/kestrel:latest
+```
+
 # Justfile Documentation
 
 The `Justfile` contains various commands and configurations for building and managing container images and virtual machine images using Podman and other utilities.
