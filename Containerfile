@@ -28,6 +28,18 @@ RUN git clone --depth 1 --branch "${S76FW_TAG}" https://github.com/pop-os/system
 RUN --mount=type=cache,dst=/root/.cargo/registry \
     cd /src && cargo build --release --locked --bin system76-firmware-cli
 
+# Scan to Computer: receives scans started with the printer's own button. Our own
+# project, built from source at a pinned release. To update, change both values.
+FROM quay.io/fedora/fedora:45 AS kestrel-scan-build
+ARG KSCAN_TAG=v0.1.0
+ARG KSCAN_COMMIT=f20624970b7d5eee261a4354ddd98003686c8962
+RUN dnf5 -y install cargo rust gcc git-core \
+    && dnf5 clean all
+RUN git clone --depth 1 --branch "${KSCAN_TAG}" https://github.com/halverneus/kestrel-scan /src \
+    && test "$(git -C /src rev-parse HEAD)" = "${KSCAN_COMMIT}"
+RUN --mount=type=cache,dst=/root/.cargo/registry \
+    cd /src && cargo build --release --locked
+
 # Base Image
 FROM ghcr.io/ublue-os/aurora-dx-nvidia-open:stable
 
@@ -70,6 +82,10 @@ COPY resources/voice/udev/80-dotool.rules /usr/lib/udev/rules.d/80-dotool.rules
 RUN --mount=type=bind,from=dictation-build,source=/src/target/release,target=/tmp/dictation-bin \
     --mount=type=bind,source=dictation,target=/tmp/dictation \
     /tmp/dictation/install.sh system / /tmp/dictation-bin/kestrel-dictation
+
+# Scan to Computer: user service and tray applet (https://github.com/halverneus/kestrel-scan)
+RUN --mount=type=bind,from=kestrel-scan-build,source=/src,target=/tmp/kestrel-scan \
+    /tmp/kestrel-scan/install.sh system / /tmp/kestrel-scan/target/release/kestrel-scan
 
 # System76 Keyboard Backlight Support
 COPY resources/system76-keyboard/udev/99-kbd-backlight.rules /usr/lib/udev/rules.d/99-kbd-backlight.rules
